@@ -9,15 +9,13 @@ on:
     types: [opened]
 
 permissions:
-  issues: write
-  pull-requests: write
   contents: read
+  issues: read
+  pull-requests: read
 
 jobs:
   reply:
-    # Issue opening is always handled (the maintainer gets silent labeling,
-    # visitors get the full triage). Comments and PRs serve visitors only:
-    # never react to the maintainer, to bots, or to itself.
+    # Generate drafts only; publishing is a separate, manual workflow.
     if: >
       github.event_name == 'issues' ||
       (github.actor != 'BaaRai' &&
@@ -27,10 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The bot talks to GitHub through GH_TOKEN in the step env and only
-          # reads the tree (git ls-files); it never pushes. Do not leave the
-          # write-scoped token in .git/config for the script that processes
-          # untrusted issue/PR text to pick up.
+          ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
       - name: triage or reply
         env:

@@ -20,10 +20,10 @@ eval "$(grep '^MAX_CHARS=[0-9]*$' .github/scripts/bot.sh)"
 
 # The footer the bot really posts, so a change to its wording is tested too.
 FOOTER=""
-eval "$(sed -n "/^FOOTER='/,/'\$/p" .github/scripts/bot.sh)"
+eval "$(sed -n "/^FOOTER='/,/'\$/p" .github/scripts/bot-publish.sh)"
 case "$FOOTER" in
   *@artex-bot*) ;;
-  *) echo "FOOTER with the mention not found in bot.sh"; exit 1 ;;
+  *) echo "FOOTER with the mention not found in bot-publish.sh"; exit 1 ;;
 esac
 
 status=0
