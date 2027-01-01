@@ -15,7 +15,7 @@ import (
 func TestLLMTelemetryAccess(t *testing.T) {
 	s, login := sessionTestServer(t)
 	token := login()
-	h := s.Handler()
+	h := testApplicationHandler(s)
 	call := func(path, bearer string, want int) string {
 		t.Helper()
 		w := httptest.NewRecorder()
@@ -103,7 +103,7 @@ func TestLLMTelemetrySample(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := s.Handler()
+	h := testApplicationHandler(s)
 	type response struct {
 		Hours     int              `json:"hours"`
 		Limit     int              `json:"sample_limit"`

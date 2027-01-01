@@ -34,7 +34,7 @@ func csrfRequest(method, path, body string, headers map[string]string) *http.Req
 // exercised directly, without a database.
 func TestCookieIsNeverASession(t *testing.T) {
 	s := &Server{jwtKey: []byte("0123456789abcdef0123456789abcdef")}
-	tok, err := signJWT(s.jwtKey)
+	tok, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +117,7 @@ func TestCookieCSRFThroughRealMux(t *testing.T) {
 	s.setupMu.Lock()
 	s.setupToken = "setup-ok"
 	s.setupMu.Unlock()
-	h := s.Handler()
+	h := testApplicationHandler(s)
 
 	token := func(rec *httptest.ResponseRecorder) string {
 		t.Helper()

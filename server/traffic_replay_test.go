@@ -54,7 +54,7 @@ func replayServer(t *testing.T, trafficOn, live bool) (*Server, func(body string
 	s := New(ctx, m, t.TempDir(), t.TempDir(), t.TempDir())
 	s.archiveWG.Wait()
 	<-s.side.done
-	token, err := signJWT(s.jwtKey)
+	token, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +63,7 @@ func replayServer(t *testing.T, trafficOn, live bool) (*Server, func(body string
 		r.Header.Set("Authorization", "Bearer "+token)
 		r.Header.Set("Content-Type", "application/json")
 		w := httptest.NewRecorder()
-		s.Handler().ServeHTTP(w, r)
+		testApplicationHandler(s).ServeHTTP(w, r)
 		return w
 	}
 }

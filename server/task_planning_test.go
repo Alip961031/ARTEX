@@ -56,7 +56,7 @@ func TestTaskDetailPlanningState(t *testing.T) {
 	req := httptest.NewRequest("GET", "/api/tasks", nil)
 	req.Header.Set("Authorization", "Bearer "+g.token)
 	rec := httptest.NewRecorder()
-	g.s.Handler().ServeHTTP(rec, req)
+	testApplicationHandler(g.s).ServeHTTP(rec, req)
 	if rec.Code != 200 || strings.Contains(rec.Body.String(), `"planning"`) {
 		t.Fatalf("task list: %d, carries planning=%v; the list endpoint is unchanged", rec.Code, strings.Contains(rec.Body.String(), `"planning"`))
 	}

@@ -167,11 +167,11 @@ func newSideHTTPFixture(t *testing.T) *sideHTTPFixture {
 	s.llmOn = true
 	s.llmDirect = bindSideProvider(p, cfg, 0, "fixture")
 	s.cfgMu.Unlock()
-	token, err := signJWT(s.jwtKey)
+	token, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}
-	f := &sideHTTPFixture{s: s, m: m, provider: p, handler: s.Handler(), token: token}
+	f := &sideHTTPFixture{s: s, m: m, provider: p, handler: testApplicationHandler(s), token: token}
 	t.Cleanup(func() {
 		cancel()
 		for _, done := range s.cancelSideWhere(func(sidequestion.Parent) bool { return true }) {

@@ -89,15 +89,18 @@ func logExecOnce(format string, args ...any) {
 // execIDString renders an executor id for the environment and the shim arguments.
 func execIDString(id uint32) string { return strconv.FormatUint(uint64(id), 10) }
 
-// WithSharedBrowser turns the shared browser on or off (sharedbrowser.go). Off
-// keeps the previous behavior: each agent run's browser MCP launches its own
-// private headless browser.
 // DefaultSharedBrowserLockTimeout is the default expiry for an idle operator
 // take-over lock or an ask_operator browser hold.
 const DefaultSharedBrowserLockTimeout = 15 * time.Minute
 
+// WithSharedBrowser keeps the shared browser disabled until its MCP process is isolated.
 func WithSharedBrowser(on bool) Option {
-	return func(s *Server) { s.sharedBrowserOn = on }
+	return func(s *Server) {
+		if on {
+			log.Print("[browser] shared browser is disabled until MCP process isolation is available")
+		}
+		s.sharedBrowserOn = false
+	}
 }
 
 // WithSharedBrowserHeaded opts the shared browser out of headless mode so an

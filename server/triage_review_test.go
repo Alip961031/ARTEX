@@ -59,7 +59,7 @@ func TestTriageSettingsValidation(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := New(ctx, m, t.TempDir(), t.TempDir(), t.TempDir())
 	defer stopTestServer(t, s, cancel)
-	token, err := signJWT(s.jwtKey)
+	token, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,7 +68,7 @@ func TestTriageSettingsValidation(t *testing.T) {
 		req := httptest.NewRequest(http.MethodPut, "/api/settings", strings.NewReader(body))
 		req.Header.Set("Authorization", "Bearer "+token)
 		rec := httptest.NewRecorder()
-		s.Handler().ServeHTTP(rec, req)
+		testApplicationHandler(s).ServeHTTP(rec, req)
 		return rec.Code
 	}
 
@@ -104,7 +104,7 @@ func TestTriageSettingsValidation(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/api/settings", nil)
 	req.Header.Set("Authorization", "Bearer "+token)
 	rec := httptest.NewRecorder()
-	s.Handler().ServeHTTP(rec, req)
+	testApplicationHandler(s).ServeHTTP(rec, req)
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
 		t.Fatal(err)
 	}

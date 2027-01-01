@@ -55,7 +55,7 @@ func rewriteServer(t *testing.T) (*Server, func(auth bool, method, path, body st
 	s := New(ctx, m, t.TempDir(), t.TempDir(), t.TempDir())
 	s.archiveWG.Wait()
 	<-s.side.done
-	token, err := signJWT(s.jwtKey)
+	token, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +67,7 @@ func rewriteServer(t *testing.T) (*Server, func(auth bool, method, path, body st
 		}
 		r.Header.Set("Content-Type", "application/json")
 		w := httptest.NewRecorder()
-		s.Handler().ServeHTTP(w, r)
+		testApplicationHandler(s).ServeHTTP(w, r)
 		return w
 	}
 }

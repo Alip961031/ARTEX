@@ -115,8 +115,8 @@ func TestGlobalProxyCredentialsStayOutOfLogsAndMCPRow(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := New(ctx, m, td, td, td) // wires the fresh sink to this database
 	defer stopTestServer(t, s, cancel)
-	h := s.Handler()
-	tok, err := signJWT(s.jwtKey)
+	h := testApplicationHandler(s)
+	tok, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}

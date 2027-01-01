@@ -21,6 +21,8 @@ import (
 	"github.com/Autumn-27/artex/db"
 )
 
+var legacyIssuedBefore = time.Now()
+
 // signJWT and signJWTVersion issue a legacy token: no jti, as releases before
 // session rows did, issued a minute before this process started. Test-only,
 // so the server itself cannot issue one.
@@ -31,6 +33,26 @@ func signJWT(key []byte) (string, error) {
 func signJWTVersion(key []byte, version int64) (string, error) {
 	iat := legacyIssuedBefore.Add(-time.Minute)
 	return signLegacyJWT(key, version, jwt.NewNumericDate(iat), jwt.NewNumericDate(iat.Add(jwtTTL)))
+}
+
+// testSessionJWT creates a revocable session for tests outside the auth store.
+func testSessionJWT(s *Server) (string, error) {
+	if s.sessionStore() == nil {
+		s.sessions = newMemSessions()
+	}
+	u, err := s.sessionStore().GetUserByUsername(artexUsername)
+	if err != nil {
+		return "", err
+	}
+	if u == nil {
+		return "", errors.New("test session user missing")
+	}
+	return s.issueSession(httptest.NewRequest(http.MethodPost, "/api/auth/login", nil), u, s.pwdVersion.Load())
+}
+
+// testApplicationHandler exercises routing and authentication without transport checks.
+func testApplicationHandler(s *Server) http.Handler {
+	return s.handlerFor(s.apiRoutes())
 }
 
 func signLegacyJWT(key []byte, version int64, iat, exp *jwt.NumericDate) (string, error) {
@@ -367,23 +389,19 @@ func TestLogoutRejectsInvalidToken(t *testing.T) {
 	}
 }
 
-// A token issued before session rows has no jti: it keeps working, and
-// logout answers 204 with nothing to revoke.
-func TestLegacyTokenStillAccepted(t *testing.T) {
+// A token issued before session rows cannot be revoked, so it must sign in again.
+func TestLegacyTokenIsRejected(t *testing.T) {
 	store := newMemSessions()
 	s := &Server{jwtKey: []byte("0123456789abcdef0123456789abcdef"), sessions: store}
 	legacy, err := signJWT(s.jwtKey)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := protectedStatus(s, legacy); got != 200 {
-		t.Errorf("legacy token: status %d, want 200", got)
+	if got := protectedStatus(s, legacy); got != 401 {
+		t.Errorf("legacy token: status %d, want 401", got)
 	}
-	if got := logoutStatus(s, legacy); got != 204 {
-		t.Errorf("legacy logout: status %d, want 204", got)
-	}
-	if got := protectedStatus(s, legacy); got != 200 {
-		t.Errorf("legacy token after logout: status %d, want 200", got)
+	if got := logoutStatus(s, legacy); got != 401 {
+		t.Errorf("legacy logout: status %d, want 401", got)
 	}
 }
 
@@ -707,9 +725,7 @@ func TestSessionUserAgent(t *testing.T) {
 	}
 }
 
-// Legacy tokens (no jti) are accepted only in the shape earlier releases
-// issued: issued before this process started, with exp at most jwtTTL after
-// iat.
+// All legacy token shapes are rejected, including those issued by earlier releases.
 func TestLegacyTokenShape(t *testing.T) {
 	s := &Server{jwtKey: []byte("0123456789abcdef0123456789abcdef"), sessions: newMemSessions()}
 	// Process start an hour ago, so a token can be issued after it and
@@ -723,7 +739,7 @@ func TestLegacyTokenShape(t *testing.T) {
 		iat, exp *jwt.NumericDate
 		ok       bool
 	}{
-		"as issued":            {jwt.NewNumericDate(before), jwt.NewNumericDate(before.Add(jwtTTL)), true},
+		"as issued":            {jwt.NewNumericDate(before), jwt.NewNumericDate(before.Add(jwtTTL)), false},
 		"issued after start":   {jwt.NewNumericDate(after), jwt.NewNumericDate(after.Add(time.Hour)), false},
 		"no iat":               {nil, jwt.NewNumericDate(time.Now().Add(time.Hour)), false},
 		"no exp":               {jwt.NewNumericDate(before), nil, false},
@@ -1202,8 +1218,7 @@ func TestSessionRowUserMustMatchSubject(t *testing.T) {
 	}
 }
 
-// A token from before session rows is refused when its subject is not ARTEX,
-// and while ARTEX was disabled or missing at the last password state read.
+// A token from before session rows is refused regardless of account status.
 func TestLegacyTokenNeedsEnabledArtex(t *testing.T) {
 	m, err := NewManager(t.TempDir(), "")
 	if err != nil {
@@ -1227,8 +1242,8 @@ func TestLegacyTokenNeedsEnabledArtex(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.loadPasswordVersion()
-	if got := protectedStatus(s, tok); got != 200 {
-		t.Fatalf("legacy token: status %d", got)
+	if got := protectedStatus(s, tok); got != 401 {
+		t.Fatalf("legacy token: status %d, want 401", got)
 	}
 	// Disabled by another process, then read at the next start.
 	if _, err := m.pg.Exec(`UPDATE users SET disabled_at=now() WHERE lower(username)=lower($1)`, artexUsername); err != nil {
@@ -1242,8 +1257,8 @@ func TestLegacyTokenNeedsEnabledArtex(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.loadPasswordVersion()
-	if got := protectedStatus(s, tok); got != 200 {
-		t.Errorf("legacy token after ARTEX is enabled again: status %d, want 200", got)
+	if got := protectedStatus(s, tok); got != 401 {
+		t.Errorf("legacy token after ARTEX is enabled again: status %d, want 401", got)
 	}
 	// No ARTEX row (renamed here instead of deleted, to keep its sessions).
 	if _, err := m.pg.Exec(`UPDATE users SET username=$2 WHERE id=$1`, artex.ID, fmt.Sprintf("renamed-%d", stamp)); err != nil {
@@ -1327,8 +1342,8 @@ func TestUpgradeMovesPasswordFromSetting(t *testing.T) {
 	if _, ok, err := m.pg.GetSetting(s.authHashKey); ok || err != nil {
 		t.Errorf("setting after startup: present=%v err=%v, want it moved", ok, err)
 	}
-	if got := protectedStatus(s, old); got != 200 {
-		t.Errorf("token from before the upgrade: status %d, want 200", got)
+	if got := protectedStatus(s, old); got != 401 {
+		t.Errorf("token from before the upgrade: status %d, want 401", got)
 	}
 	if w := loginAs(s, artexUsername, "old-password-1"); w.Code != 200 {
 		t.Errorf("old password after the upgrade: status=%d body=%s", w.Code, w.Body.String())
@@ -1392,16 +1407,15 @@ func TestChangePasswordChangesOwnUser(t *testing.T) {
 	}
 }
 
-// A token without a jti is accepted only for ARTEX, also while ARTEX is
-// enabled.
+// A token without a jti is refused for every subject.
 func TestLegacyTokenOnlyForArtex(t *testing.T) {
 	s := &Server{jwtKey: []byte("0123456789abcdef0123456789abcdef"), sessions: newMemSessions()}
 	artexTok, err := signJWT(s.jwtKey)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := protectedStatus(s, artexTok); got != 200 {
-		t.Fatalf("legacy ARTEX token: status %d, want 200", got)
+	if got := protectedStatus(s, artexTok); got != 401 {
+		t.Fatalf("legacy ARTEX token: status %d, want 401", got)
 	}
 	iat := legacyIssuedBefore.Add(-time.Minute)
 	other, err := jwt.NewWithClaims(jwt.SigningMethodHS256, sessionClaims{RegisteredClaims: jwt.RegisteredClaims{

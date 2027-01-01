@@ -47,8 +47,8 @@ func TestTaskListGoalExcerptAndSearch(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	s := &Server{m: m, engine: NewEngine(m), ctx: ctx, jwtKey: []byte("task-list-signing-key")}
-	h := s.Handler()
-	token, err := signJWT(s.jwtKey)
+	h := testApplicationHandler(s)
+	token, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}

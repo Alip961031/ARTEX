@@ -23,8 +23,8 @@ func TestTaskTemplateHTTPCRUD(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := New(ctx, m, t.TempDir(), t.TempDir(), t.TempDir())
 	defer stopTestServer(t, s, cancel)
-	h := s.Handler()
-	token, err := signJWT(s.jwtKey)
+	h := testApplicationHandler(s)
+	token, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,7 +100,7 @@ func TestConversationPatchReturnsPinState(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = m.pg.DeleteConversation(conversation.ID) })
-	token, err := signJWT(s.jwtKey)
+	token, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +109,7 @@ func TestConversationPatchReturnsPinState(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPatch, fmt.Sprintf("/api/conversations/%d", conversation.ID), bytes.NewReader(body))
 	req.Header.Set("Authorization", "Bearer "+token)
 	rec := httptest.NewRecorder()
-	s.Handler().ServeHTTP(rec, req)
+	testApplicationHandler(s).ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("patch status=%d body=%s", rec.Code, rec.Body.String())
 	}
@@ -129,7 +129,7 @@ func TestConversationPatchReturnsPinState(t *testing.T) {
 	req = httptest.NewRequest(http.MethodPatch, fmt.Sprintf("/api/conversations/%d", conversation.ID), bytes.NewReader(body))
 	req.Header.Set("Authorization", "Bearer "+token)
 	rec = httptest.NewRecorder()
-	s.Handler().ServeHTTP(rec, req)
+	testApplicationHandler(s).ServeHTTP(rec, req)
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("overlong conversation title status=%d body=%s", rec.Code, rec.Body.String())
 	}
@@ -138,7 +138,7 @@ func TestConversationPatchReturnsPinState(t *testing.T) {
 	req = httptest.NewRequest(http.MethodPatch, fmt.Sprintf("/api/conversations/%d", conversation.ID), bytes.NewReader(body))
 	req.Header.Set("Authorization", "Bearer "+token)
 	rec = httptest.NewRecorder()
-	s.Handler().ServeHTTP(rec, req)
+	testApplicationHandler(s).ServeHTTP(rec, req)
 	if rec.Code != http.StatusRequestEntityTooLarge {
 		t.Fatalf("oversized conversation patch status=%d body=%s", rec.Code, rec.Body.String())
 	}
@@ -149,7 +149,7 @@ func TestConversationPatchReturnsPinState(t *testing.T) {
 	req = httptest.NewRequest(http.MethodPost, "/api/conversations", bytes.NewReader(body))
 	req.Header.Set("Authorization", "Bearer "+token)
 	rec = httptest.NewRecorder()
-	s.Handler().ServeHTTP(rec, req)
+	testApplicationHandler(s).ServeHTTP(rec, req)
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("overlong conversation create status=%d body=%s", rec.Code, rec.Body.String())
 	}
@@ -160,7 +160,7 @@ func TestConversationPatchReturnsPinState(t *testing.T) {
 	req = httptest.NewRequest(http.MethodPost, "/api/conversations", bytes.NewReader(body))
 	req.Header.Set("Authorization", "Bearer "+token)
 	rec = httptest.NewRecorder()
-	s.Handler().ServeHTTP(rec, req)
+	testApplicationHandler(s).ServeHTTP(rec, req)
 	if rec.Code != http.StatusRequestEntityTooLarge {
 		t.Fatalf("oversized conversation create status=%d body=%s", rec.Code, rec.Body.String())
 	}
@@ -175,7 +175,7 @@ func TestTaskTemplateMissingCategoryIsBadRequest(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := New(ctx, m, t.TempDir(), t.TempDir(), t.TempDir())
 	defer stopTestServer(t, s, cancel)
-	token, err := signJWT(s.jwtKey)
+	token, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -184,7 +184,7 @@ func TestTaskTemplateMissingCategoryIsBadRequest(t *testing.T) {
 		req := httptest.NewRequest(method, path, bytes.NewReader(data))
 		req.Header.Set("Authorization", "Bearer "+token)
 		rec := httptest.NewRecorder()
-		s.Handler().ServeHTTP(rec, req)
+		testApplicationHandler(s).ServeHTTP(rec, req)
 		return rec
 	}
 

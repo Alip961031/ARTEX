@@ -2838,7 +2838,7 @@
   "You have control": "Du hast die Kontrolle",
   "Agent driving: {agent}": "Agent steuert: {agent}",
   "Reconnecting…": "Verbindung wird wiederhergestellt…",
-  "The shared browser is turned off on this server (-shared-browser=false). Each agent run uses a private headless browser instead.": "Der geteilte Browser ist auf diesem Server deaktiviert (-shared-browser=false). Jeder Agent-Lauf verwendet stattdessen einen privaten Headless-Browser.",
+  "The shared browser is unavailable until MCP process isolation is available. Each agent run uses a private headless browser instead.": "Der geteilte Browser ist nicht verfügbar, bis die MCP-Prozessisolierung verfügbar ist. Jeder Agent-Lauf verwendet stattdessen einen privaten Headless-Browser.",
   "This shared browser is running headless. Interactive logins that need a real browser (MFA, SSO, WebAuthn, anti-automation checks) may fail. Start ARTEX with -shared-browser-headed (env ARTEX_BROWSER_HEADED=true) and a DISPLAY/X server to use headed mode.": "Dieser geteilte Browser läuft headless. Interaktive Anmeldungen, die einen echten Browser erfordern (MFA, SSO, WebAuthn, Anti-Automatisierungs-Prüfungen), können fehlschlagen. Starte ARTEX mit -shared-browser-headed (env ARTEX_BROWSER_HEADED=true) und einem DISPLAY/X-Server, um den Headed-Modus zu verwenden.",
   "Human check on this page: {kind}. The agent's page actions wait until you deal with it.": "Menschliche Prüfung auf dieser Seite: {kind}. Die Seitenaktionen des Agenten warten, bis du sie erledigt hast.",
   "Take over": "Übernehmen",

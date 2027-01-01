@@ -42,8 +42,8 @@ func TestExtendTaskHTTPHandlerAndEngineDeadline(t *testing.T) {
 	}
 	s.engine.deadline.Store(task.ID, origDL)
 
-	h := s.Handler()
-	tok, err := signJWT(s.jwtKey)
+	h := testApplicationHandler(s)
+	tok, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}

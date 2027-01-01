@@ -4,19 +4,29 @@
 
 ## Supported Versions
 
-ARTEX is an autonomous penetration-testing tool. Security fixes are provided only for the latest official release line. The `main` branch is not considered a stable release and may change at any time.
+This repository is **Alip961031's customized fork** of upstream ARTEX. Its security changes are
+documented in [README.md](README.md#alip961031-custom-edition). The `main` branch is not a stable
+release, and upstream release artifacts do not include this fork's changes.
 
-Only the latest release line receives security fixes. Older releases do not receive fixes; please upgrade to the latest release.
+Original authorship and the AGPL-3.0 license remain unchanged. This fork is not covered by
+official upstream support; no complete audit or malware-free guarantee is claimed.
 
 Notes:
-- Please upgrade to the latest release before reporting a vulnerability.
-- Forks, custom builds from arbitrary commits, and modified versions are not covered by official support.
+- Include this fork's exact commit hash when describing a vulnerability.
+- PostgreSQL-backed integration, Docker builds, production proxy behavior, full secret scanning,
+  malware scanning and CodeQL remain unverified for the custom hardening batch.
 
 ## Reporting a Vulnerability
 
 **Do not open a public issue for a security vulnerability.**
 
-Sign in to GitHub and use the [private vulnerability report form](https://github.com/BaaRai/ARTEX/security/advisories/new). You can also reach it from the repository's **Security and quality** tab under **Advisories** → **Report a vulnerability**. This is the only reporting channel.
+Private vulnerability reporting is currently disabled on this fork. Do not post vulnerability
+details or secrets in public issues; a private reporting channel must be configured before
+submitting a fork-specific report.
+
+For a vulnerability also reproducible in unmodified upstream ARTEX, sign in to GitHub and use
+the [upstream private vulnerability report form](https://github.com/BaaRai/ARTEX/security/advisories/new).
+That channel belongs to upstream, not this fork.
 
 Please include:
 - A description of the vulnerability and its expected impact.

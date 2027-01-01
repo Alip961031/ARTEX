@@ -53,14 +53,14 @@ func TestReportCountsOnlyTheTaskAssets(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := New(ctx, m, t.TempDir(), t.TempDir(), t.TempDir())
 	defer stopTestServer(t, s, cancel)
-	token, err := signJWT(s.jwtKey)
+	token, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}
 	req := httptest.NewRequest(http.MethodGet, "/api/report?task="+mine.ID, nil)
 	req.Header.Set("Authorization", "Bearer "+token)
 	rec := httptest.NewRecorder()
-	s.Handler().ServeHTTP(rec, req)
+	testApplicationHandler(s).ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("report status=%d body=%s", rec.Code, rec.Body.String())
 	}
@@ -160,14 +160,14 @@ func TestReportIncludesMoreThanThousandFindings(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := New(ctx, m, t.TempDir(), t.TempDir(), t.TempDir())
 	defer stopTestServer(t, s, cancel)
-	token, err := signJWT(s.jwtKey)
+	token, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}
 	req := httptest.NewRequest(http.MethodGet, "/api/report?task="+task.ID, nil)
 	req.Header.Set("Authorization", "Bearer "+token)
 	rec := httptest.NewRecorder()
-	s.Handler().ServeHTTP(rec, req)
+	testApplicationHandler(s).ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("report status=%d body=%s", rec.Code, rec.Body.String())
 	}

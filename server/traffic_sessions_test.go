@@ -26,7 +26,7 @@ func newTrafficSessionsTestServer(t *testing.T) (*Server, *traffic.Traffic, stri
 		m:      &Manager{traffic: tr},
 		jwtKey: []byte("0123456789abcdef0123456789abcdef"),
 	}
-	tok, err := signJWT(s.jwtKey)
+	tok, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,7 +36,7 @@ func newTrafficSessionsTestServer(t *testing.T) (*Server, *traffic.Traffic, stri
 func TestTrafficSessionsHTTPContract(t *testing.T) {
 	t.Parallel()
 	s, tr, tok := newTrafficSessionsTestServer(t)
-	h := s.Handler()
+	h := testApplicationHandler(s)
 
 	do := func(method, path, body string, auth bool) *httptest.ResponseRecorder {
 		t.Helper()
@@ -166,7 +166,7 @@ func TestTrafficSessionsHTTPContract(t *testing.T) {
 func TestTrafficSessionsRejectsPanelHostCallerJWTAndOversizedBody(t *testing.T) {
 	t.Parallel()
 	s, tr, tok := newTrafficSessionsTestServer(t)
-	h := s.Handler()
+	h := testApplicationHandler(s)
 
 	post := func(panelHost string, body string) *httptest.ResponseRecorder {
 		t.Helper()
@@ -366,7 +366,7 @@ func TestTrafficSessionsRejectsPanelHostCallerJWTAndOversizedBody(t *testing.T) 
 func TestTrafficSessionsCallerTokenBFSBudgetAndNoExponentialHang(t *testing.T) {
 	t.Parallel()
 	s, tr, tok := newTrafficSessionsTestServer(t)
-	h := s.Handler()
+	h := testApplicationHandler(s)
 
 	post := func(body string) *httptest.ResponseRecorder {
 		t.Helper()

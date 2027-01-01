@@ -46,7 +46,7 @@ func newGateServerWithProxy(t *testing.T, proxyAddr string, opts ...Option) *gat
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	s := New(ctx, m, t.TempDir(), t.TempDir(), t.TempDir(), opts...)
-	token, err := signJWT(s.jwtKey)
+	token, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +59,7 @@ func (g *gateServer) do(t *testing.T, method, path, body string) (int, map[strin
 	req := httptest.NewRequest(method, path, strings.NewReader(body))
 	req.Header.Set("Authorization", "Bearer "+g.token)
 	rec := httptest.NewRecorder()
-	g.s.Handler().ServeHTTP(rec, req)
+	testApplicationHandler(g.s).ServeHTTP(rec, req)
 	var out map[string]any
 	_ = json.Unmarshal(rec.Body.Bytes(), &out)
 	return rec.Code, out

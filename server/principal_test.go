@@ -133,7 +133,7 @@ func getMe(s *Server, authorization string) *httptest.ResponseRecorder {
 		r.Header.Set("Authorization", authorization)
 	}
 	w := httptest.NewRecorder()
-	s.Handler().ServeHTTP(w, r)
+	testApplicationHandler(s).ServeHTTP(w, r)
 	return w
 }
 
@@ -223,15 +223,10 @@ func runPrincipalTable(t *testing.T, f *principalFixture) {
 		}
 	}
 
-	// Fresh installs refuse no-jti legacy tokens by default; explicitly enable
-	// a legacy policy on the fixture only for the legacy-token table case below,
-	// after verifying that a fresh PostgreSQL install refuses it out of the box.
-	if _, _, allowed := s.sessCache.legacyUser(); !allowed {
-		if w := getMe(s, "Bearer "+legacy); w.Code != 401 {
-			t.Errorf("fresh install legacy token: status %d body=%s, want 401", w.Code, w.Body.String())
-		}
-		s.sessCache.setLegacyUser(f.artex, false)
+	if w := getMe(s, "Bearer "+legacy); w.Code != 401 {
+		t.Errorf("legacy token: status %d body=%s, want 401", w.Code, w.Body.String())
 	}
+	s.sessCache.setLegacyUser(f.artex, false)
 
 	for _, c := range []struct {
 		name, tok string
@@ -240,7 +235,6 @@ func runPrincipalTable(t *testing.T, f *principalFixture) {
 	}{
 		{"ARTEX", artexTok, f.artex, AuthPassword},
 		{"alice", aliceTok, f.alice, AuthPassword},
-		{"legacy token", legacy, f.artex, AuthLegacyToken},
 	} {
 		w := getMe(s, "Bearer "+c.tok)
 		if w.Code != 200 {
@@ -381,7 +375,7 @@ func TestPrincipalPerRequestConcurrent(t *testing.T) {
 	t.Parallel()
 	f := memPrincipalFixture(t)
 	s := f.s
-	h := s.Handler()
+	h := testApplicationHandler(s)
 	toks := map[int64]string{}
 	for _, u := range []*db.User{f.artex, f.alice} {
 		tok, err := s.issueSession(httptest.NewRequest("POST", "/api/auth/login", nil), u, 3)
@@ -646,8 +640,8 @@ func TestPrincipalRejectsNoJTITokenAfterRestart(t *testing.T) {
 		}
 		s.sessCache.setLegacyPolicy(&artexWithHash, refused, gotCutoff)
 		preCutoffTok := signed(t, s.jwtKey, claimsFor(artexUsername, "", v, recoveryCutoff.Add(-time.Minute), recoveryCutoff.Add(jwtTTL-time.Minute)))
-		if w := getMe(s, "Bearer "+preCutoffTok); w.Code != 200 {
-			t.Fatalf("GET /api/me(pre-cutoff legacy token after recovery) = %d, want 200", w.Code)
+		if w := getMe(s, "Bearer "+preCutoffTok); w.Code != 401 {
+			t.Fatalf("GET /api/me(pre-cutoff legacy token after recovery) = %d, want 401", w.Code)
 		}
 
 		// Valid jti-backed session succeeds and returns 401 after logout.
@@ -791,8 +785,8 @@ func TestPrincipalRejectsNoJTITokenAfterRestart(t *testing.T) {
 		}
 		cutoff := time.Unix(cutoffSec, 0).UTC()
 		preCutoff := signed(t, recovered.jwtKey, claimsFor(artexUsername, "", 4, cutoff.Add(-time.Minute), cutoff.Add(jwtTTL-time.Minute)))
-		if w := getMe(recovered, "Bearer "+preCutoff); w.Code != 200 {
-			t.Fatalf("pre-upgrade legacy token after migration recovery: status %d body=%s, want 200", w.Code, w.Body.String())
+		if w := getMe(recovered, "Bearer "+preCutoff); w.Code != 401 {
+			t.Fatalf("pre-upgrade legacy token after migration recovery: status %d body=%s, want 401", w.Code, w.Body.String())
 		}
 		postCutoff := signed(t, recovered.jwtKey, claimsFor(artexUsername, "", 4, cutoff.Add(time.Minute), cutoff.Add(jwtTTL)))
 		if w := getMe(recovered, "Bearer "+postCutoff); w.Code != 401 {

@@ -70,7 +70,7 @@ func TestInheritedActivityDetailAndRelationDeletion(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := New(ctx, m, t.TempDir(), t.TempDir(), t.TempDir())
 	defer stopTestServer(t, s, cancel)
-	token, err := signJWT(s.jwtKey)
+	token, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +79,7 @@ func TestInheritedActivityDetailAndRelationDeletion(t *testing.T) {
 			fmt.Sprintf("/api/exploration/activity/%d?task=%s", stepID, current.ID), nil)
 		req.Header.Set("Authorization", "Bearer "+token)
 		rec := httptest.NewRecorder()
-		s.Handler().ServeHTTP(rec, req)
+		testApplicationHandler(s).ServeHTTP(rec, req)
 		if rec.Code != http.StatusOK {
 			t.Fatalf("activity detail %d: status=%d body=%s", stepID, rec.Code, rec.Body.String())
 		}

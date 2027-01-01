@@ -14,8 +14,8 @@ const (
 	// AuthPassword is a session token from a password login or the first-time
 	// setup, backed by a user_sessions row.
 	AuthPassword AuthMethod = "password"
-	// AuthLegacyToken is a token from a release before session rows. It has
-	// no session id, so logout cannot revoke it (legacyTokenOK).
+	// AuthLegacyToken is retained for API compatibility; new servers reject
+	// tokens from releases before session rows.
 	AuthLegacyToken AuthMethod = "legacy_token"
 )
 
@@ -29,7 +29,7 @@ const (
 type Principal struct {
 	UserID   int64  // users.id
 	Username string // the token subject, equal to the session row's user name
-	// SessionID is the token's jti, "" for AuthLegacyToken. It must not be
+	// SessionID is the token's jti. It must not be
 	// sent to a client: GET /api/me leaves it out.
 	SessionID string
 	Method    AuthMethod
@@ -102,8 +102,7 @@ type meResponse struct {
 }
 
 // GET /api/me — the signed-in user of the request's session: user id, user
-// name, how the session was signed in ("password", or "legacy_token" for a
-// token from before session rows) and when its token was issued and expires.
+// name, how the session was signed in, and when its token was issued and expires.
 // The session id and the token are never returned. Without a valid session
 // requireAuth answers 401, and 503 when the session store cannot be read.
 // The answer is not cached (Cache-Control: no-store).

@@ -67,3 +67,25 @@ func (s *Server) isHTTPS(r *http.Request) bool {
 	}
 	return isTrusted(peer, s.trustedProxies)
 }
+
+// requireSecureTransport refuses plaintext remote requests before reading the
+// request body. Loopback is allowed only without proxy headers; deployments
+// must not expose a header-stripping HTTP proxy on loopback.
+func (s *Server) requireSecureTransport(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if s.isHTTPS(r) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		peer, err := netip.ParseAddr(peerIP(r))
+		if err == nil && peer.Unmap().IsLoopback() &&
+			len(r.Header.Values("Forwarded")) == 0 &&
+			len(r.Header.Values("X-Forwarded-For")) == 0 &&
+			len(r.Header.Values("X-Forwarded-Proto")) == 0 &&
+			len(r.Header.Values("X-Real-Ip")) == 0 {
+			next.ServeHTTP(w, r)
+			return
+		}
+		http.Error(w, "HTTPS required for non-local access", http.StatusForbidden)
+	})
+}

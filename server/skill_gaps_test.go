@@ -38,7 +38,7 @@ INSERT INTO skill_usage(skill,agent_key,task_id,found) VALUES
 	ctx, cancel := context.WithCancel(context.Background())
 	s := New(ctx, m, t.TempDir(), t.TempDir(), t.TempDir())
 	defer stopTestServer(t, s, cancel)
-	token, err := signJWT(s.jwtKey)
+	token, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,7 +46,7 @@ INSERT INTO skill_usage(skill,agent_key,task_id,found) VALUES
 		req := httptest.NewRequest(http.MethodGet, path, nil)
 		req.Header.Set("Authorization", "Bearer "+token)
 		rec := httptest.NewRecorder()
-		s.Handler().ServeHTTP(rec, req)
+		testApplicationHandler(s).ServeHTTP(rec, req)
 		return rec
 	}
 

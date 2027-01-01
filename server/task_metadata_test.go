@@ -29,7 +29,7 @@ func TestTaskMetadataPatchReturnsRenameAndPin(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := New(ctx, m, t.TempDir(), t.TempDir(), t.TempDir())
 	defer stopTestServer(t, s, cancel)
-	token, err := signJWT(s.jwtKey)
+	token, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,7 +38,7 @@ func TestTaskMetadataPatchReturnsRenameAndPin(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPatch, "/api/tasks/"+task.ID, bytes.NewReader(body))
 	req.Header.Set("Authorization", "Bearer "+token)
 	rec := httptest.NewRecorder()
-	s.Handler().ServeHTTP(rec, req)
+	testApplicationHandler(s).ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("patch status=%d body=%s", rec.Code, rec.Body.String())
 	}
@@ -58,7 +58,7 @@ func TestTaskMetadataPatchReturnsRenameAndPin(t *testing.T) {
 	req = httptest.NewRequest(http.MethodPatch, "/api/tasks/"+task.ID, bytes.NewReader(body))
 	req.Header.Set("Authorization", "Bearer "+token)
 	rec = httptest.NewRecorder()
-	s.Handler().ServeHTTP(rec, req)
+	testApplicationHandler(s).ServeHTTP(rec, req)
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("overlong task name status=%d body=%s", rec.Code, rec.Body.String())
 	}
@@ -86,7 +86,7 @@ func TestConversationBatchDeleteReportsMissing(t *testing.T) {
 		_ = m.pg.DeleteConversation(first.ID)
 		_ = m.pg.DeleteConversation(second.ID)
 	}()
-	token, err := signJWT(s.jwtKey)
+	token, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,7 +95,7 @@ func TestConversationBatchDeleteReportsMissing(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/api/conversations/delete/batch", bytes.NewReader(body))
 	req.Header.Set("Authorization", "Bearer "+token)
 	rec := httptest.NewRecorder()
-	s.Handler().ServeHTTP(rec, req)
+	testApplicationHandler(s).ServeHTTP(rec, req)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("batch delete status=%d body=%s", rec.Code, rec.Body.String())
 	}

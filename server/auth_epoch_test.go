@@ -159,11 +159,11 @@ func TestUnreadablePasswordVersionRejectsSessions(t *testing.T) {
 	key := []byte("0123456789abcdef0123456789abcdef")
 	s := &Server{m: m, jwtKey: key, loginLimit: newLoginLimiter(time.Now), pwdLimit: newLoginLimiter(time.Now)}
 	s.authVersionKey = fmt.Sprintf("test.password_version.%d", time.Now().UnixNano())
-	tok, err := signJWTVersion(key, 1)
+	s.applyPasswordVersion(1)
+	tok, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}
-	s.applyPasswordVersion(1)
 	if !s.sessionOK(t.Context(), tok) {
 		t.Fatal("token was rejected before the read failed")
 	}
@@ -267,7 +267,7 @@ func TestAbsentPasswordVersionKeepsSessions(t *testing.T) {
 	if s.pwdState.Load() != pwdReady || s.pwdVersion.Load() != 0 {
 		t.Fatalf("state=%d version=%d, want ready at 0", s.pwdState.Load(), s.pwdVersion.Load())
 	}
-	tok, err := signJWT(key)
+	tok, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -280,7 +280,7 @@ func TestStreamLogsStopsWhenPasswordVersionChanges(t *testing.T) {
 	key := []byte("0123456789abcdef0123456789abcdef")
 	s := &Server{ctx: t.Context(), jwtKey: key}
 	s.applyPasswordVersion(1)
-	tok, err := signJWTVersion(key, 1)
+	tok, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}

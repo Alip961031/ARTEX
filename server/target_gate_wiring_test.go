@@ -47,7 +47,7 @@ func TestTargetGateExemptionsAPI(t *testing.T) {
 		{"GET", "/api/target-gate/exemptions"}, {"PUT", "/api/target-gate/exemptions"}, {"GET", "/api/target-gate/exemptions/history"},
 	} {
 		rec := httptest.NewRecorder()
-		g.s.Handler().ServeHTTP(rec, httptest.NewRequest(c.method, c.path, strings.NewReader(`{"exemptions":[]}`)))
+		testApplicationHandler(g.s).ServeHTTP(rec, httptest.NewRequest(c.method, c.path, strings.NewReader(`{"exemptions":[]}`)))
 		if rec.Code != 401 {
 			t.Fatalf("%s %s without a token: %d, want 401", c.method, c.path, rec.Code)
 		}

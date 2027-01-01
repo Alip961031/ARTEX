@@ -120,11 +120,11 @@ func newTimeoutTestHarness(t *testing.T) (*Manager, *Server, http.Handler, strin
 		}
 	})
 
-	tok, err := signJWT(s.jwtKey)
+	tok, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return m, s, s.Handler(), tok
+	return m, s, testApplicationHandler(s), tok
 }
 
 func doDeleteTimeout(h http.Handler, tok, id string) *httptest.ResponseRecorder {

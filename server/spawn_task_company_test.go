@@ -108,8 +108,8 @@ func TestSpawnTaskCompanyIDsScopeAndFilter(t *testing.T) {
 	}
 
 	// 5. GET /api/tasks?company=<acmeID> lists the spawned task; ?company=<otherID> does not.
-	h := s.Handler()
-	tok, err := signJWT(s.jwtKey)
+	h := testApplicationHandler(s)
+	tok, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}

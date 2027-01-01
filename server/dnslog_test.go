@@ -150,7 +150,7 @@ func TestDNSLogSettingsAndTools(t *testing.T) {
 			path += "/test"
 		}
 		w := httptest.NewRecorder()
-		s.Handler().ServeHTTP(w, httptest.NewRequest(method, path, strings.NewReader("{}")))
+		testApplicationHandler(s).ServeHTTP(w, httptest.NewRequest(method, path, strings.NewReader("{}")))
 		if w.Code != 401 {
 			t.Errorf("unauthenticated %s returned %d", method, w.Code)
 		}
@@ -348,7 +348,7 @@ func TestDNSLogResetAndTargetGate(t *testing.T) {
 		t.Fatal("DNSLog handle treated as target")
 	}
 	w := httptest.NewRecorder()
-	s.Handler().ServeHTTP(w, httptest.NewRequest("POST", "/api/tools/dnslog/reset", nil))
+	testApplicationHandler(s).ServeHTTP(w, httptest.NewRequest("POST", "/api/tools/dnslog/reset", nil))
 	if w.Code != 401 {
 		t.Fatal("unauthenticated reset accepted")
 	}

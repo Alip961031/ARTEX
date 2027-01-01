@@ -39,7 +39,7 @@ func TestTaskArchiveAPIQueueListAndLimits(t *testing.T) {
 	dataDir := t.TempDir()
 	s := New(ctx, m, dataDir, dataDir, dataDir)
 	s.archiveWG.Wait()
-	token, err := signJWT(s.jwtKey)
+	token, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -48,7 +48,7 @@ func TestTaskArchiveAPIQueueListAndLimits(t *testing.T) {
 		req.Header.Set("Authorization", "Bearer "+token)
 		req.Header.Set("Content-Type", "application/json")
 		recorder := httptest.NewRecorder()
-		s.Handler().ServeHTTP(recorder, req)
+		testApplicationHandler(s).ServeHTTP(recorder, req)
 		return recorder
 	}
 

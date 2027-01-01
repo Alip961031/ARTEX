@@ -46,8 +46,8 @@ func TestRetargetTaskHTTPHandler(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	h := s.Handler()
-	tok, err := signJWT(s.jwtKey)
+	h := testApplicationHandler(s)
+	tok, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -145,8 +145,8 @@ func TestRetargetTaskHTTPWarnsWhenIntentsAreNotStopped(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := New(ctx, m, "", m.dir, m.dir)
 	t.Cleanup(func() { stopTestServer(t, s, cancel) })
-	h := s.Handler()
-	tok, err := signJWT(s.jwtKey)
+	h := testApplicationHandler(s)
+	tok, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}

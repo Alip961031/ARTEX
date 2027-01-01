@@ -84,11 +84,11 @@ func TestPreviewLLMPolicyUsesSDKDefault(t *testing.T) {
 
 func TestPreviewLLMPolicyRequiresAuthenticatedRoute(t *testing.T) {
 	s := &Server{jwtKey: []byte("0123456789abcdef0123456789abcdef")}
-	token, err := signJWT(s.jwtKey)
+	token, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler := s.Handler()
+	handler := testApplicationHandler(s)
 	for _, tc := range []struct {
 		name, token string
 		status      int

@@ -28,5 +28,5 @@ A missing, inactive, foreign or current session returns 404. Use
 timeout to check whether the change took effect.
 
 Both calls return 400 for a malformed reference or cursor, 401 for a missing
-or invalid login, 403 for a legacy login without a session row, and 503 on
-a database failure. Sign in again to replace a legacy login.
+or invalid login, and 503 on a database failure. Tokens issued before session
+rows are rejected after upgrading; sign in again to create a revocable session.

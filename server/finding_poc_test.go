@@ -571,7 +571,7 @@ func TestFindingPoCRoutesAuthAndInputValidationNoDB(t *testing.T) {
 		m:      &Manager{dir: t.TempDir()},
 		jwtKey: []byte("01234567890123456789012345678901"),
 	}
-	handler := s.Handler()
+	handler := testApplicationHandler(s)
 
 	// Unauthenticated requests must be rejected with 401.
 	for _, tc := range []struct{ method, path string }{
@@ -586,7 +586,7 @@ func TestFindingPoCRoutesAuthAndInputValidationNoDB(t *testing.T) {
 		}
 	}
 
-	token, err := signJWT(s.jwtKey)
+	token, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}

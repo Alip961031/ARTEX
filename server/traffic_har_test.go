@@ -298,14 +298,14 @@ func TestTrafficHAREndpointsRequireAuth(t *testing.T) {
 
 	rImp := httptest.NewRequest(http.MethodPost, "/api/traffic/import/har", strings.NewReader(`{"log":{"version":"1.2","entries":[]}}`))
 	wImp := httptest.NewRecorder()
-	s.Handler().ServeHTTP(wImp, rImp)
+	testApplicationHandler(s).ServeHTTP(wImp, rImp)
 	if wImp.Code != http.StatusUnauthorized {
 		t.Fatalf("unauthenticated HAR import status=%d, want 401", wImp.Code)
 	}
 
 	rExp := httptest.NewRequest(http.MethodGet, "/api/traffic/export/har", nil)
 	wExp := httptest.NewRecorder()
-	s.Handler().ServeHTTP(wExp, rExp)
+	testApplicationHandler(s).ServeHTTP(wExp, rExp)
 	if wExp.Code != http.StatusUnauthorized {
 		t.Fatalf("unauthenticated HAR export status=%d, want 401", wExp.Code)
 	}

@@ -25,7 +25,7 @@ var consoleOnlyHeaders = map[string]string{
 
 func TestSharedHeadersEverywhere(t *testing.T) {
 	t.Parallel()
-	handler := (&Server{}).Handler()
+	handler := testApplicationHandler(&Server{})
 
 	for _, path := range []string{"/", "/settings/", "/api/health", "/api/stats"} {
 		res := httptest.NewRecorder()
@@ -41,7 +41,7 @@ func TestSharedHeadersEverywhere(t *testing.T) {
 
 func TestConsoleOnlyHeaders(t *testing.T) {
 	t.Parallel()
-	handler := (&Server{}).Handler()
+	handler := testApplicationHandler(&Server{})
 
 	for _, path := range []string{"/", "/settings/"} {
 		res := httptest.NewRecorder()
@@ -69,7 +69,7 @@ func TestConsoleOnlyHeaders(t *testing.T) {
 // trusted proxy, so a direct client cannot claim HTTPS on its own.
 func TestHSTSOnlyOverHTTPS(t *testing.T) {
 	t.Parallel()
-	handler := (&Server{}).Handler()
+	handler := testApplicationHandler(&Server{})
 
 	plain := httptest.NewRecorder()
 	handler.ServeHTTP(plain, httptest.NewRequest(http.MethodGet, "/", nil))
@@ -91,7 +91,7 @@ func TestHSTSOnlyOverHTTPS(t *testing.T) {
 func TestHSTSFromTrustedProxy(t *testing.T) {
 	t.Parallel()
 	trusted := &Server{trustedProxies: mustTrusted(t, "127.0.0.1/32")}
-	handler := trusted.Handler()
+	handler := testApplicationHandler(trusted)
 
 	proxied := httptest.NewRequest(http.MethodGet, "/", nil)
 	proxied.RemoteAddr = "127.0.0.1:5555"
@@ -102,7 +102,7 @@ func TestHSTSFromTrustedProxy(t *testing.T) {
 		t.Error("trusted proxy: no HSTS header")
 	}
 
-	untrusted := (&Server{}).Handler()
+	untrusted := testApplicationHandler(&Server{})
 	spoof := httptest.NewRequest(http.MethodGet, "/", nil)
 	spoof.RemoteAddr = "127.0.0.1:5555"
 	spoof.Header.Set("X-Forwarded-Proto", "https")
@@ -118,7 +118,7 @@ func TestHSTSFromTrustedProxy(t *testing.T) {
 // leaks whatever the URL carries; the policy keeps images on this origin.
 func TestConsoleCSPImgSrc(t *testing.T) {
 	t.Parallel()
-	handler := (&Server{}).Handler()
+	handler := testApplicationHandler(&Server{})
 
 	for _, path := range []string{"/", "/settings/", "/function/findings/detail/"} {
 		res := httptest.NewRecorder()

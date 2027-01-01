@@ -26,8 +26,8 @@ func TestTaskCategoryBatchRoute(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := New(ctx, m, td, td, td)
 	defer stopTestServer(t, s, cancel)
-	h := s.Handler()
-	token, err := signJWT(s.jwtKey)
+	h := testApplicationHandler(s)
+	token, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatalf("sign jwt: %v", err)
 	}

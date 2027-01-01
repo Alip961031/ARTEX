@@ -139,7 +139,7 @@ func rootRouteAllowed(method string, call *ast.CallExpr) bool {
 func TestHandlerDeniesAuthenticatedRoutesWithoutSession(t *testing.T) {
 	t.Parallel()
 	s := &Server{jwtKey: []byte("0123456789abcdef0123456789abcdef")}
-	h := s.Handler()
+	h := testApplicationHandler(s)
 	wildcard := regexp.MustCompile(`\{[^}]*\}`)
 	for pattern, p := range s.apiRoutes().perms {
 		if p != perm.Authenticated {
@@ -161,7 +161,7 @@ func TestHandlerDeniesAuthenticatedRoutesWithoutSession(t *testing.T) {
 // handlerFor, the same chain Handler builds.
 func TestUntaggedRouteIsForbidden(t *testing.T) {
 	s := &Server{jwtKey: []byte("0123456789abcdef0123456789abcdef")}
-	tok, err := signJWT(s.jwtKey)
+	tok, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}

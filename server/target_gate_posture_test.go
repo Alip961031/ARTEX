@@ -19,7 +19,7 @@ func postureGET(s *Server, token string) *httptest.ResponseRecorder {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
 	rec := httptest.NewRecorder()
-	s.Handler().ServeHTTP(rec, req)
+	testApplicationHandler(s).ServeHTTP(rec, req)
 	return rec
 }
 
@@ -64,8 +64,8 @@ func TestTargetGatePostureDatabaseFailureIsUnavailable(t *testing.T) {
 		t.Fatal(err)
 	}
 	key := []byte("0123456789abcdef0123456789abcdef")
-	s := &Server{m: &Manager{pg: &db.DB{DB: sqlDB}}, jwtKey: key}
-	token, err := signJWT(key)
+	s := &Server{m: &Manager{pg: &db.DB{DB: sqlDB}}, jwtKey: key, sessions: newMemSessions()}
+	token, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}

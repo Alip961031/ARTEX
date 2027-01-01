@@ -46,11 +46,11 @@ func TestDreamerCandidatesReadOnlyRoute(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	token, err := signJWT(s.jwtKey)
+	token, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := s.Handler()
+	h := testApplicationHandler(s)
 	request := func(method, id, suffix string, auth bool) *httptest.ResponseRecorder {
 		r := httptest.NewRequest(method, "/api/tasks/"+id+"/dreamer/candidates"+suffix, nil)
 		if auth {

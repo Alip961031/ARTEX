@@ -302,7 +302,7 @@ export default function SharedBrowserPage() {
       {!status.enabled && (
         <div className="rounded-lg border p-4 text-sm text-muted-foreground">
           {t(
-            "The shared browser is turned off on this server (-shared-browser=false). Each agent run uses a private headless browser instead.",
+            "The shared browser is unavailable until MCP process isolation is available. Each agent run uses a private headless browser instead.",
           )}
         </div>
       )}

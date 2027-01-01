@@ -99,7 +99,7 @@ func TestSSRFVerificationSettingsAndGuidance(t *testing.T) {
 	}
 	for _, method := range []string{"GET", "PUT"} {
 		w := httptest.NewRecorder()
-		s.Handler().ServeHTTP(w, httptest.NewRequest(method, "/api/settings/ssrf-verification", strings.NewReader(`{"url":""}`)))
+		testApplicationHandler(s).ServeHTTP(w, httptest.NewRequest(method, "/api/settings/ssrf-verification", strings.NewReader(`{"url":""}`)))
 		if w.Code != 401 {
 			t.Errorf("unauthenticated %s returned %d", method, w.Code)
 		}

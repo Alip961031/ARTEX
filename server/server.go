@@ -1652,13 +1652,12 @@ func (s *Server) apiRoutes() *apiMux {
 	return mux
 }
 
+// Handler enforces HTTPS for remote requests before serving the application.
 func (s *Server) Handler() http.Handler {
-	return s.handlerFor(s.apiRoutes())
+	return s.securityHeaders(s.requireSecureTransport(s.handlerFor(s.apiRoutes())))
 }
 
-// handlerFor builds the production handler around an API mux. Handler uses
-// it with the real route table; tests use it with their own routes, so they
-// exercise the same chain.
+// handlerFor builds the inner application handler around an API mux.
 func (s *Server) handlerFor(mux *apiMux) http.Handler {
 	// /api/* goes through CORS, JWT and the route permission check (routes.go);
 	// everything else is served by the embedded frontend (public — auth is

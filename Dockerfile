@@ -237,54 +237,6 @@ RUN set -eux; \
     test -f /opt/wordlists/params.txt; \
     wc -l /opt/wordlists/*.txt
 
-# bbot recursive recon orchestrator (#117): blacklanternsecurity/bbot, AGPL-3.0
-# (same license as ARTEX; standalone CLI dependency, not linked code). Own venv to
-# isolate it from the image python, installed from a fully hashed lock
-# (requirements-bbot.lock, 60 packages, generated for CPython 3.12). Module
-# dependencies are preinstalled (--install-all-deps) so scans never need pip at
-# runtime, which would fail under a program's egress allowlist. The lock pins the
-# base install; bbot's module extras are still resolved by --install-all-deps.
-#
-# orjson <= 3.13.0 is unpatched (CVE-2026-111182, CVE-2026-111186,
-# CVE-2026-111189). Trail of Bits' meteorjson fork keeps the 3.13 API and fixes
-# the reported flaws; meteorjson-orjson installs a .pth import hook so bbot's
-# `import orjson` resolves to meteorjson. orjson itself is removed after bbot's
-# own dependency install; the assertion below fails the build if the hook is not
-# in effect.
-ARG BBOT_VERSION=3.1.0
-COPY requirements-bbot.lock /tmp/requirements-bbot.lock
-COPY requirements-bbot-meteorjson.lock /tmp/requirements-bbot-meteorjson.lock
-# arm64: bbot's Chrome and retirejs's Node are x86-64; use native builds.
-# gowitness runs Debian's chromium there, so its unusable x86-64 Chrome download is
-# skipped: a failed fetch of it would fail the build.
-RUN set -eux; \
-    python -m venv /opt/bbot; \
-    /opt/bbot/bin/pip install --no-cache-dir --require-hashes -r /tmp/requirements-bbot.lock; \
-    /opt/bbot/bin/pip install --no-cache-dir --require-hashes -r /tmp/requirements-bbot-meteorjson.lock; \
-    rm -f /tmp/requirements-bbot.lock /tmp/requirements-bbot-meteorjson.lock; \
-    /opt/bbot/bin/python -c 'import bbot, sys; assert bbot.__version__ == sys.argv[1], bbot.__version__' "$BBOT_VERSION"; \
-    ln -s /opt/bbot/bin/bbot /usr/local/bin/bbot; \
-    if [ "${TARGETARCH:-amd64}" = "arm64" ]; then \
-      apt-get update; \
-      apt-get install -y --no-install-recommends chromium; \
-      rm -rf /var/lib/apt/lists/*; \
-      bbot_dir="$(/opt/bbot/bin/python -c 'import bbot, os; print(os.path.dirname(bbot.__file__))')"; \
-      sed -i 's/linux-x64/linux-arm64/g' "$bbot_dir/modules/retirejs.py"; \
-      sed -i 's/^    deps_common = \["chromium"\]$/    deps_common = []/' "$bbot_dir/modules/gowitness.py"; \
-      grep -qx '    deps_common = \[\]' "$bbot_dir/modules/gowitness.py"; \
-    fi; \
-    bbot -y --install-all-deps; \
-    if [ "${TARGETARCH:-amd64}" = "arm64" ]; then \
-      printf '\nmodules:\n  gowitness:\n    chrome_path: /usr/bin/chromium\n' >> /root/.config/bbot/bbot.yml; \
-    fi; \
-    bbot --version >/dev/null; \
-    /opt/bbot/bin/pip uninstall -y orjson; \
-    /opt/bbot/bin/python -c 'import orjson, meteorjson; assert orjson is meteorjson, orjson.__file__'; \
-    bbot --dry-run -t example.com -m wafw00f,paramminer_getparams,lightfuzz,sslcert,gowitness,retirejs >/dev/null 2>&1 || true; \
-    bbot --dry-run -t example.com -m wafw00f,paramminer_getparams,lightfuzz,sslcert,gowitness,retirejs --no-color >/tmp/bbot-dry.log 2>&1 || true; \
-    ! grep -qE "Installing|ERRR|CRITICAL" /tmp/bbot-dry.log || { cat /tmp/bbot-dry.log; exit 1; }
-
-
 # Preinstall Playwright MCP, CLI, and browser manager into /opt/playwright from
 # the checked-in lockfile (docker/playwright/package-lock.json) and link their
 # CLIs into /usr/local/bin so no network download is needed at runtime.
@@ -364,7 +316,7 @@ RUN chmod 0711 /app \
     && chmod +x /app/artex /app/start.sh \
     && mkdir -p -m 0700 /app/keys \
     && chmod 0711 /root
-# No setuid or setgid programs (su, passwd, mount, bbot's chrome_sandbox, ...): an
+# No setuid or setgid programs (su, passwd, mount, ...): an
 # agent process runs as the executor and must not regain root through one, even
 # when the container runs without docker-compose.yml's no-new-privileges.
 RUN find / -xdev -perm /6000 -type f -exec chmod a-s {} +

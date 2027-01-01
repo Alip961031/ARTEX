@@ -608,7 +608,7 @@ jobs:
       - name: extension tests
         working-directory: .
         run: node --test "extension/test/*.test.mjs"
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npx biome ci .
       - run: npx tsc --noEmit
       - run: node scripts/run-tests.mjs

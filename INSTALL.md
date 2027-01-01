@@ -2,6 +2,11 @@
 
 [English](INSTALL.md) · [Bahasa Indonesia](INSTALL.id.md) · [Deutsch](INSTALL.de.md) · [日本語](INSTALL.ja.md) · [Русский](INSTALL.ru.md) · [简体中文](INSTALL.zh-CN.md)
 
+This guide covers **Alip961031's customized ARTEX fork**, based on
+[upstream ARTEX](https://github.com/BaaRai/ARTEX). Build from this checkout to get the
+[custom security changes](README.md#alip961031-custom-edition); upstream binaries and images
+do not include them. Original attribution and the AGPL-3.0 license remain unchanged.
+
 ARTEX is self-hosted. The supported setup is Docker Compose, which starts ARTEX and PostgreSQL
 together. You need an LLM API key for exploration, but the console starts without one and you can
 add it later in the UI.
@@ -32,16 +37,18 @@ add it later in the UI.
 ## Option 1: one-click script, recommended
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
+git clone https://github.com/Alip961031/ARTEX.git
 cd ARTEX
 ./install.sh
 ```
 
-Choose **1) all-Docker**. The script creates `.env`, starts the stack and prints the URL. It can
-also install Docker on supported Linux distributions.
+Choose **1) all-Docker**. The script creates `.env`, starts the stack and prints the URL. Install
+Docker separately before running it.
 
-Open <http://localhost:8787>. On the first visit, `/setup` asks for the one-time setup token printed
-at startup:
+Open <http://localhost:8787> if the connection reaches ARTEX directly as loopback. Docker may
+make it appear non-local, in which case HTTPS through a trusted reverse proxy is required (see
+[Access from another machine](#access-from-another-machine)). On the first visit, `/setup` asks
+for the one-time setup token printed at startup:
 
 ```bash
 docker compose logs artex | grep "Setup token"
@@ -50,7 +57,7 @@ docker compose logs artex | grep "Setup token"
 ## Option 2: Docker Compose manual
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
+git clone https://github.com/Alip961031/ARTEX.git
 cd ARTEX
 [ -f .env ] || cp .env.example .env   # set POSTGRES_PASSWORD, optionally an LLM key
 # set ARTEX_RUNNER_TOKEN too: Compose refuses to start while it is empty
@@ -77,7 +84,9 @@ The two build commands are both needed: `artex-worker` and `artex-egress-proxy` 
 services the runner instantiates per task, and a plain `docker compose up -d --build` skips them
 (the first task then fails with `No such image: artex-egress-proxy:local`, #900).
 
-Open <http://localhost:8787>, paste the setup token, then choose the console password.
+Open <http://localhost:8787> if Docker presents the connection as loopback; otherwise use HTTPS
+through a trusted reverse proxy as described below. Paste the setup token, then choose the console
+password.
 
 Check the stack:
 
@@ -131,10 +140,21 @@ ARTEX_BIND_ADDR=0.0.0.0
 docker compose up -d artex
 ```
 
-Only expose it behind a firewall or a reverse proxy. The setup token protects the first-run claim,
-not the console afterwards.
+Remote requests require HTTPS through a TLS-terminating reverse proxy. Set
+`ARTEX_TRUSTED_PROXIES` to the proxy's exact IP address or CIDR, and have it
+replace `X-Forwarded-Proto` with `https` for encrypted requests. Protect the
+proxy-to-ARTEX connection too. Never expose a loopback HTTP proxy that strips
+forwarding headers: ARTEX cannot distinguish it from a local client.
+
+Docker can make a host's `localhost` connection appear non-local. If HTTP
+access is refused, use an HTTPS reverse proxy with a trusted proxy address;
+do not disable the transport check. The setup token protects the first-run
+claim, not the console afterwards.
 
 ## Other installation paths
+
+Prebuilt upstream artifacts below are reference information, not builds of this custom fork.
+Use a checkout build for this edition.
 
 - Prebuilt binaries and release archives: see [Installation](README.md#installation) options 3 and 5.
 - Build the binary from source: see option 4 in the same section.

@@ -183,12 +183,12 @@ func TestCTFTaskKeepsTheTargetGateAndSecrets(t *testing.T) {
 		req := httptest.NewRequest("GET", "/api/tasks/"+id+"/credentials", nil)
 		req.Header.Set("Authorization", "Bearer "+g.token)
 		rec := httptest.NewRecorder()
-		g.s.Handler().ServeHTTP(rec, req)
+		testApplicationHandler(g.s).ServeHTTP(rec, req)
 		if rec.Code != 200 || !strings.Contains(rec.Body.String(), "__masked__") || strings.Contains(rec.Body.String(), "s3cret-ctf") {
 			t.Errorf("%s: credentials are listed as %d %s", mode, rec.Code, rec.Body)
 		}
 		noAuth := httptest.NewRecorder()
-		g.s.Handler().ServeHTTP(noAuth, httptest.NewRequest("GET", "/api/tasks/"+id, nil))
+		testApplicationHandler(g.s).ServeHTTP(noAuth, httptest.NewRequest("GET", "/api/tasks/"+id, nil))
 		if noAuth.Code != 401 {
 			t.Errorf("%s: without a session the task is answered %d", mode, noAuth.Code)
 		}

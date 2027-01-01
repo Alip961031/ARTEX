@@ -12,12 +12,11 @@
 Self-hosted multi-agent offensive security. A planner explores, workers run real tools,
 and every finding stays bound to the assets and HTTP traffic that prove it.
 
-[![Release](https://badgen.net/github/release/BaaRai/ARTEX?label=release&color=6b34db)](https://github.com/BaaRai/ARTEX/releases)
-[![Downloads](https://img.shields.io/github/downloads/BaaRai/ARTEX/total?color=6b34db)](https://github.com/BaaRai/ARTEX/releases)
-[![License](https://img.shields.io/github/license/BaaRai/ARTEX?color=6b34db)](LICENSE)
+[![Upstream release](https://badgen.net/github/release/BaaRai/ARTEX?label=upstream%20release&color=6b34db)](https://github.com/BaaRai/ARTEX/releases)
+[![License](https://img.shields.io/github/license/Alip961031/ARTEX?color=6b34db)](LICENSE)
 [![X](web/public/x-badge.svg)](https://x.com/racem_m3lm)
-[![CI](https://github.com/BaaRai/ARTEX/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/BaaRai/ARTEX/actions/workflows/ci.yml)
-[![Go](https://img.shields.io/github/go-mod/go-version/BaaRai/ARTEX?color=6b34db)](go.mod)
+[![CI](https://github.com/Alip961031/ARTEX/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Alip961031/ARTEX/actions/workflows/ci.yml)
+[![Go](https://img.shields.io/github/go-mod/go-version/Alip961031/ARTEX?color=6b34db)](go.mod)
 [![Discord](https://img.shields.io/badge/Discord-join%20the%20server-5865F2?logo=discord&logoColor=white)](https://discord.gg/VKyvMTcgXh)
 
 [Quick start](#quick-start) · [Install guide](INSTALL.md) · [Screenshots](#screenshots) · [How it works](#how-it-works) · [Installation](#installation) · [Configuration](#configuration) · [Security](SECURITY.md)
@@ -27,6 +26,26 @@ and every finding stays bound to the assets and HTTP traffic that prove it.
 </div>
 
 ---
+
+## Alip961031 custom edition
+
+This is **Alip961031's customized fork** of [upstream ARTEX](https://github.com/BaaRai/ARTEX),
+not an official upstream release. Original authorship, copyright notices and the
+[AGPL-3.0 license](LICENSE) are preserved.
+
+This fork requires HTTPS for non-local console/API access, rejects legacy tokens without
+revocable session rows, and disables the shared browser until its MCP process is isolated.
+Docker must be installed separately; bundled BBOT and its unpinned module extras are removed
+(existing BBOT output ingestion remains available). Frontend dependency installation in CI
+and releases disables npm lifecycle scripts. GitHub bot responses are read-only drafts that
+require manual review and publishing.
+
+**Build from this fork's checkout to get these changes.** Upstream release binaries and GHCR
+images do not contain this fork's changes. The English README, install guide and security policy
+describe this custom edition; translated documentation may still describe upstream behavior.
+These changes are not a malware-free guarantee or a complete security audit. PostgreSQL-backed
+integration, Docker image builds, production reverse proxies, full secret scanning, malware
+scanning and CodeQL have not been validated for this hardening batch.
 
 ARTEX is a self-hosted, LLM-driven penetration testing platform. It is not a chat wrapper around
 a scanner: a planner splits a goal into intents, workers execute them with real tools, and the
@@ -53,7 +72,7 @@ justify it, and every autonomous action passes through scope rules, approval gat
 ## Quick start
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
+git clone https://github.com/Alip961031/ARTEX.git
 cd ARTEX
 cp .env.example .env            # set POSTGRES_PASSWORD, ARTEX_RUNNER_TOKEN (and optionally an LLM key)
 docker compose build artex artex-runner
@@ -66,7 +85,10 @@ instantiates them per task from the Docker socket, and a plain `docker compose u
 does not build them, so the first task of a fresh install would fail with
 `No such image: artex-egress-proxy:local` (#900).
 
-Open **http://localhost:8787**. On the first visit `/setup` asks for the one-time setup token
+Open **http://localhost:8787** only if ARTEX sees the connection as direct loopback. Docker may
+make it appear non-local; then use an HTTPS reverse proxy with `ARTEX_TRUSTED_PROXIES` configured.
+See [remote access requirements](INSTALL.md#access-from-another-machine).
+On the first visit `/setup` asks for the one-time setup token
 printed at startup:
 
 ```bash
@@ -79,7 +101,7 @@ docker compose logs artex | grep "Setup token"
 > `artex` container crash-loops on the isolation self-test. See
 > [Docker Desktop on Windows and macOS](#docker-desktop-on-windows-and-macos).
 
-> Multi-arch release images (`linux/amd64`, `linux/arm64`) are published to GitHub Container
+> **Upstream reference only:** multi-arch release images (`linux/amd64`, `linux/arm64`) are published to GitHub Container
 > Registry at `ghcr.io/baarai/artex`; `0.7.1` and later pull anonymously. For pulling the
 > prebuilt image and all other installation paths (script, binaries, source, release archives),
 > see [Installation](#installation).
@@ -260,40 +282,10 @@ worker remains confined to the intent it claimed.
     see [docs/browser-sessions.md](docs/browser-sessions.md).
 
   </details>
-- **Opt-in shared browser with live view and take-over** (Function → Browser): disabled by default
-  (each agent run launches its own private headless browser). Opt in with `-shared-browser` or
-  `ARTEX_SHARED_BROWSER=true` to view the browser live and intervene on CAPTCHAs, email/SMS codes, 2FA,
-  or logins. No anti-bot stealth flags (`AutomationControlled` or `HeadlessChrome` user-agent rewriting)
-  are applied: when a human verification challenge appears, acting tools are refused and the agent hands
-  off via `ask_operator`; press **Take over**, complete it in the view, and **Hand back** so the agent
-  continues in the same tab (an idle operator lock or `ask_operator` hold expires automatically after
-  `-shared-browser-lock-timeout` / `ARTEX_SHARED_BROWSER_LOCK_TIMEOUT`, default `15m`). By default the
-  shared browser runs headless. To let an operator complete an interactive login that needs a real
-  browser window (MFA, SSO, WebAuthn, anti-automation widgets), start ARTEX with
-  `-shared-browser-headed` or `ARTEX_BROWSER_HEADED=true` and provide a `DISPLAY` on the server host
-  (an X socket mount, or an Xvfb + VNC/noVNC sidecar). Headed mode fails at start if `DISPLAY` is
-  empty instead of falling back to headless. The native window is outside ARTEX's take-over hold:
-  input in that window does not renew the hold, and Hand back does not close the window. Use the web
-  Take over control when the agent must stay paused during native interaction. Profiles are
-  isolated per task or chat session under `<data>/browser-profiles/<scope>`, CDP is isolated over
-  `--remote-debugging-pipe` (Unix) behind a per-run token-authenticated server proxy so agent `Bash`
-  cannot drive Chromium directly, and traffic capture trusts only ARTEX's recording CA SPKI pin rather
-  than disabling certificate verification. Residual risk: because Playwright MCP runs under the same
-  executor UID as agent `Bash`, the per-run token in Playwright MCP's `--cdp-endpoint` argv is readable
-  by same-UID agent processes while the run is active; the token is revoked immediately when the run
-  ends, Chromium binds no TCP port on Unix, and the server CDP proxy enforces the operator hold and
-  active lease on every HTTP request and WebSocket message so operator take-over cannot be bypassed.
-  Known limitation: on Linux the shared browser, like Playwright MCP and `playwright-cli`, runs
-  Chromium with `--no-sandbox`. The image has no setuid sandbox helper (setuid bits are stripped and
-  the panel runs with `no-new-privileges`), and Docker's default seccomp profile gives the executor no
-  user namespaces. A renderer exploit is therefore contained only by the container and the executor
-  uid, which can read every task's transcripts and workspaces: open only pages you are prepared to
-  expose to that, and keep the image current with Chromium security releases.
-  While an agent of a task drives the shared browser, ARTEX also notes which XHR, fetch, GraphQL,
-  event stream and WebSocket routes its pages ask for on the hosts approved for the task.
-  `traffic_surface` lists the ones without a recorded exchange as `browser_only`, for example a
-  request the browser blocked. Only route templates and names are kept, in memory;
-  `ARTEX_CDP_HARVEST=off` turns this off.
+- **Shared browser with live view and take-over** (Function → Browser): temporarily unavailable
+  until the browser MCP is isolated from other agent processes. Setting `-shared-browser` or
+  `ARTEX_SHARED_BROWSER=true` now stops startup with an error. Each agent run can still use its
+  own private headless browser.
 - **Verified findings**: findings carry a POE level, a verification status and a note; a finding is
   `verified` only when a bound proof/response and verbatim evidence quotes support it. Gzip/deflate
   bodies are decoded before the quote check. The findings table supports bulk status updates, and
@@ -415,28 +407,30 @@ worker remains confined to the intent it claimed.
 ### Option 1: one-click install script (recommended)
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
+git clone https://github.com/Alip961031/ARTEX.git
 cd ARTEX
 ./install.sh
 ```
 
-The script detects or installs Docker, then offers **① all-Docker** (writes `.env`, builds the
+Install Docker and Compose separately. The script detects Docker, then offers **① all-Docker** (writes `.env`, builds the
 panel, runner and sandbox images, starts the stack) or **② local build and run** (generates
 `config.json`, builds the embedded binary, starts it).
 
-Open **http://localhost:8787**; `/setup` asks for the one-time setup token printed at startup
+Open **http://localhost:8787** only for verified loopback access; otherwise use an HTTPS reverse
+proxy as described in [INSTALL.md](INSTALL.md#access-from-another-machine). `/setup` asks for the one-time setup token printed at startup
 (`docker compose logs artex | grep "Setup token"`).
 
 The UI listens on `127.0.0.1` by default. To reach it from another machine (or from Windows when
-ARTEX runs inside WSL), set `ARTEX_BIND_ADDR=0.0.0.0` in `.env` (the setup token still protects the
-first-run claim), or keep loopback and use a reverse proxy or SSH tunnel.
+ARTEX runs inside WSL), use an HTTPS reverse proxy and configure its exact address in
+`ARTEX_TRUSTED_PROXIES`. Setting `ARTEX_BIND_ADDR=0.0.0.0` alone does not permit remote HTTP.
+An SSH tunnel works only if its connection reaches ARTEX as loopback.
 
 ### Option 2: Docker (Compose checkout build or prebuilt GHCR image)
 
 Build from a checkout with Docker Compose:
 
 ```bash
-git clone https://github.com/BaaRai/ARTEX.git
+git clone https://github.com/Alip961031/ARTEX.git
 cd ARTEX
 cp .env.example .env            # set POSTGRES_PASSWORD, ARTEX_RUNNER_TOKEN (openssl rand -hex 32), optionally an LLM key
 docker compose build artex artex-runner
@@ -625,6 +619,9 @@ trust boundary, tool list, resource use and troubleshooting.
 
 ### Option 3: prebuilt binaries (Releases)
 
+**Upstream reference only:** these binaries do not include this custom edition's changes.
+Build from this fork's source to use its hardening.
+
 Download the zip for your platform from [Releases](https://github.com/BaaRai/ARTEX/releases). It
 contains `artex`, `start.sh` (`start.bat` on Windows), `skills/` and `config.example.json`:
 
@@ -645,7 +642,7 @@ neither.
 
 ```bash
 sha256sum -c SHA256SUMS                           # add --ignore-missing if you downloaded only some zips
-gh attestation verify <zip> --repo BaaRai/ARTEX   # built by this repository's release workflow
+gh attestation verify <zip> --repo BaaRai/ARTEX   # verify an upstream release, not this fork
 ```
 
 For a release ZIP available for inspection on Windows, open PowerShell in the directory

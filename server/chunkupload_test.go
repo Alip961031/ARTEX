@@ -363,7 +363,7 @@ func TestChunkUploadSecurityAndHardening(t *testing.T) {
 	}
 	req := httptest.NewRequest(http.MethodPost, "/api/uploads/init", bytes.NewReader([]byte(`{}`)))
 	rec := httptest.NewRecorder()
-	authSrv.Handler().ServeHTTP(rec, req)
+	testApplicationHandler(authSrv).ServeHTTP(rec, req)
 	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("unauthenticated init got %d, want 401", rec.Code)
 	}

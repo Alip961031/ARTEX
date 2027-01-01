@@ -149,8 +149,14 @@ func TestBrowserRunHolder(t *testing.T) {
 	}
 }
 
-// TestSharedBrowserOptInDefaultOff verifies that the shared browser is off by
-// default unless explicitly enabled.
+func TestSharedBrowserOptionRemainsDisabled(t *testing.T) {
+	s := &Server{}
+	WithSharedBrowser(true)(s)
+	if s.sharedBrowserOn {
+		t.Fatal("shared browser must remain disabled")
+	}
+}
+
 func TestSharedBrowserOptInDefaultOff(t *testing.T) {
 	t.Parallel()
 	s := &Server{}
@@ -168,7 +174,7 @@ func TestSharedBrowserOptInDefaultOff(t *testing.T) {
 	}
 	w2 := httptest.NewRecorder()
 	s.browserStart(w2, httptest.NewRequest(http.MethodPost, "/api/browser/start", nil))
-	if w2.Code != 409 || !strings.Contains(w2.Body.String(), "opt-in") {
+	if w2.Code != 409 || !strings.Contains(w2.Body.String(), "isolation") {
 		t.Fatalf("disabled start: code=%d body=%s", w2.Code, w2.Body.String())
 	}
 }

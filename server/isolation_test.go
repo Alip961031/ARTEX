@@ -87,7 +87,7 @@ func TestHealthReportsIsolation(t *testing.T) {
 		t.Fatalf("no token: %s, want no isolation status", got)
 	}
 
-	tok, err := signJWT(key)
+	tok, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}

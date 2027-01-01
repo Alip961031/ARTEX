@@ -77,7 +77,7 @@ func TestReportFailsLoudlyWhenAStatisticsReadFails(t *testing.T) {
 				coverage:   read == "coverage",
 				residual:   read == "residual",
 			}
-			token, err := signJWT(s.jwtKey)
+			token, err := testSessionJWT(s)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -93,7 +93,7 @@ func TestReportFailsLoudlyWhenAStatisticsReadFails(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, "/api/report?task="+task.ID, nil)
 			req.Header.Set("Authorization", "Bearer "+token)
 			rec := httptest.NewRecorder()
-			s.Handler().ServeHTTP(rec, req)
+			testApplicationHandler(s).ServeHTTP(rec, req)
 			if rec.Code != http.StatusInternalServerError {
 				t.Fatalf("report status=%d body=%s", rec.Code, rec.Body.String())
 			}

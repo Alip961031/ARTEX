@@ -110,7 +110,7 @@ func TestParseFrameAncestorsErrorNamesOffendingEntryIndex(t *testing.T) {
 
 func TestFrameAncestorsConfiguredReplacesSelfOnlyHeaders(t *testing.T) {
 	t.Parallel()
-	handler := (&Server{frameAncestors: "https://console.example.com http://localhost:5173"}).Handler()
+	handler := testApplicationHandler(&Server{frameAncestors: "https://console.example.com http://localhost:5173"})
 	for _, path := range []string{"/", "/settings/", "/api/health"} {
 		res := httptest.NewRecorder()
 		handler.ServeHTTP(res, httptest.NewRequest(http.MethodGet, path, nil))

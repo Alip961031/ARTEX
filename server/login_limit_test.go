@@ -322,7 +322,7 @@ func TestHealthHidesVersionWithoutToken(t *testing.T) {
 		t.Fatalf("no token: status=%d body=%s want {\"ok\":true}", w.Code, got)
 	}
 
-	tok, err := signJWT(key)
+	tok, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -16,7 +16,7 @@ import (
 //
 //	GET  /api/browser/status   state: running, tabs, who drives it, CAPTCHA seen
 //	GET  /api/browser/stream   SSE: status and JPEG frame events of the viewed tab
-//	POST /api/browser/start    start the browser (opt-in; optional {task_id|session_id} profile scope)
+//	POST /api/browser/start    start the browser (currently disabled)
 //	POST /api/browser/control  {action: take|release|select_tab|goto|back|forward|reload|new_tab|close_tab, target}
 //	POST /api/browser/input    {events: [...]} mouse, wheel, key and text input (takes control)
 //
@@ -43,7 +43,7 @@ func (s *Server) browserStatus(w http.ResponseWriter, _ *http.Request) {
 // session_id} selects an isolated profile; empty body uses the "operator" scope.
 func (s *Server) browserStart(w http.ResponseWriter, r *http.Request) {
 	if s.browser == nil {
-		writeErr(w, 409, "the shared browser is turned off (opt-in via -shared-browser or ARTEX_SHARED_BROWSER=true)")
+		writeErr(w, 409, "the shared browser is unavailable until MCP process isolation is available")
 		return
 	}
 	scope := "operator"
@@ -85,7 +85,7 @@ func (s *Server) browserStart(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) browserControl(w http.ResponseWriter, r *http.Request) {
 	if s.browser == nil {
-		writeErr(w, 409, "the shared browser is turned off (opt-in via -shared-browser or ARTEX_SHARED_BROWSER=true)")
+		writeErr(w, 409, "the shared browser is unavailable until MCP process isolation is available")
 		return
 	}
 	var req struct {
@@ -121,7 +121,7 @@ func (s *Server) browserControl(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) browserInput(w http.ResponseWriter, r *http.Request) {
 	if s.browser == nil {
-		writeErr(w, 409, "the shared browser is turned off (opt-in via -shared-browser or ARTEX_SHARED_BROWSER=true)")
+		writeErr(w, 409, "the shared browser is unavailable until MCP process isolation is available")
 		return
 	}
 	var req struct {
@@ -158,7 +158,7 @@ func (s *Server) browserStream(w http.ResponseWriter, r *http.Request) {
 	}
 	tok := extractToken(r) // checked again on every keep-alive
 	if s.browser == nil {
-		writeErr(w, 409, "the shared browser is turned off (opt-in via -shared-browser or ARTEX_SHARED_BROWSER=true)")
+		writeErr(w, 409, "the shared browser is unavailable until MCP process isolation is available")
 		return
 	}
 	// A long-lived stream must not be cut by the server's write timeout.

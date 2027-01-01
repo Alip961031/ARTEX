@@ -23,8 +23,8 @@ func TestInterceptTaskPendingSummaryHTTP(t *testing.T) {
 	task := "pending-summary-http"
 	t.Cleanup(func() { _, _ = d.Exec("DELETE FROM intercept_pending WHERE task_id IN ($1,$2)", task, task+"-other") })
 	s := &Server{m: &Manager{pg: d, interceptor: intercept.New(d)}, jwtKey: []byte("summary-test-signing-key")}
-	h := s.Handler()
-	token, err := signJWT(s.jwtKey)
+	h := testApplicationHandler(s)
+	token, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -80,7 +80,7 @@ func TestReadyRouteAvailabilityAndCompatibility(t *testing.T) {
 		calls.Add(1)
 		return nil
 	})
-	h := s.Handler()
+	h := testApplicationHandler(s)
 
 	assertReadyResponse(t, readyRequest(h, http.MethodGet, "/api/ready"), http.StatusOK, true)
 	if got := readyRequest(h, http.MethodGet, "/api/health"); got.Code != http.StatusOK || strings.TrimSpace(got.Body.String()) != `{"ok":true}` {
@@ -105,7 +105,7 @@ func TestReadyOutageRecoveryAndErrorRedaction(t *testing.T) {
 		}
 		return nil
 	})
-	h := s.Handler()
+	h := testApplicationHandler(s)
 
 	first := readyRequest(h, http.MethodGet, "/api/ready")
 	assertReadyResponse(t, first, http.StatusServiceUnavailable, false)
@@ -129,7 +129,7 @@ func TestReadyClosedDatabaseReturnsUnavailable(t *testing.T) {
 	if err := sqlDB.Close(); err != nil {
 		t.Fatal(err)
 	}
-	assertReadyResponse(t, readyRequest(s.Handler(), http.MethodGet, "/api/ready"), http.StatusServiceUnavailable, false)
+	assertReadyResponse(t, readyRequest(testApplicationHandler(s), http.MethodGet, "/api/ready"), http.StatusServiceUnavailable, false)
 }
 
 func TestReadyPingTimeout(t *testing.T) {

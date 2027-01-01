@@ -120,11 +120,11 @@ func TestSkillFileRoutesDecodeNames(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := &Server{skillDir: root, jwtKey: []byte("0123456789abcdef0123456789abcdef")}
-	tok, err := signJWT(s.jwtKey)
+	tok, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := s.Handler()
+	h := testApplicationHandler(s)
 	do := func(method, file, body string) *httptest.ResponseRecorder {
 		segs := strings.Split(file, "/")
 		for i := range segs {

@@ -88,7 +88,7 @@ func changePasswordServer(t *testing.T, clk *fakeClock) (*Server, string, func(r
 		t.Fatal(err)
 	}
 	s.applyPasswordVersion(0)
-	tok, err := signJWTVersion(s.jwtKey, 0)
+	tok, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}

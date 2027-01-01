@@ -289,11 +289,10 @@ func (s *Server) sessionOK(ctx context.Context, token string) bool {
 	return err == nil
 }
 
-// principalForToken returns the principal of token when it is a live session:
-// a valid token for the password version this process has loaded, whose
-// session row is active and belongs to the user the token names (sub), or a
-// token from before session rows (legacyTokenOK) while ARTEX was enabled at
-// the last password state read. Every other token gets errInvalidSession. A
+// principalForToken returns the principal of a live, row-backed session: a
+// valid token for the password version this process has loaded, whose session
+// row is active and belongs to the user the token names (sub). Tokens from
+// before session rows must sign in again. Every other token gets errInvalidSession. A
 // store error is returned as it is: the token is rejected then too, and the
 // caller answers 503 instead of 401 (writeAuthError).
 //
@@ -305,9 +304,7 @@ func (s *Server) principalForToken(ctx context.Context, token string) (Principal
 		return Principal{}, errInvalidSession
 	}
 	claims, ok := verifiedClaims(token, s.jwtKey, s.pwdVersion.Load())
-	// Every token this server issued has iat (signSessionJWT, and
-	// legacyTokenOK requires it), so the principal always has an issue time.
-	if !ok || claims.IssuedAt == nil {
+	if !ok || claims.IssuedAt == nil || claims.ID == "" {
 		return Principal{}, errInvalidSession
 	}
 	p := Principal{
@@ -316,14 +313,6 @@ func (s *Server) principalForToken(ctx context.Context, token string) (Principal
 		Method:    AuthPassword,
 		IssuedAt:  claims.IssuedAt.Time,
 		ExpiresAt: claims.ExpiresAt.Time, // parseSessionJWT requires exp
-	}
-	if claims.ID == "" {
-		userID, cutoff, allowed := s.sessCache.legacyUser()
-		if !allowed || !legacyTokenOKAt(claims, cutoff, time.Now()) {
-			return Principal{}, errInvalidSession
-		}
-		p.UserID, p.Method = userID, AuthLegacyToken
-		return p, nil
 	}
 	userID, active, err := s.sessionActive(ctx, claims.ID, claims.Subject)
 	if err != nil {
@@ -334,40 +323,6 @@ func (s *Server) principalForToken(ctx context.Context, token string) (Principal
 	}
 	p.UserID = userID
 	return p, nil
-}
-
-// legacyIssuedBefore is when this process started. Tokens without a jti were
-// issued by releases before session rows; this one never issues them. One
-// issued after an upgrade (by an older replica, or after a rollback) is
-// accepted only if its iat is before this process started.
-var legacyIssuedBefore = time.Now()
-
-var legacyTokenLog sync.Once
-
-// legacyTokenOK decides whether a valid token without a jti is accepted using
-// the process-start cutoff. Production servers persist an immutable cutoff in
-// settings (auth.legacy_tokens_cutoff) on genuine pre-session-row upgrades and
-// permanently refuse no-jti tokens on fresh installs, password changes, and once
-// jwtTTL has elapsed past the persisted cutoff.
-func legacyTokenOK(c *sessionClaims) bool {
-	return legacyTokenOKAt(c, legacyIssuedBefore, time.Now())
-}
-
-func legacyTokenOKAt(c *sessionClaims, cutoff, now time.Time) bool {
-	if cutoff.IsZero() {
-		cutoff = legacyIssuedBefore
-	}
-	if !now.Before(cutoff.Add(jwtTTL)) {
-		return false
-	}
-	if c.Subject != artexUsername || c.IssuedAt == nil || c.ExpiresAt == nil ||
-		!c.IssuedAt.Before(cutoff) || c.ExpiresAt.Sub(c.IssuedAt.Time) > jwtTTL {
-		return false
-	}
-	legacyTokenLog.Do(func() {
-		log.Printf("[auth] accepting session tokens issued before session rows (no session id) until they expire")
-	})
-	return true
 }
 
 // artexUsername is the break-glass account that migration 0029 seeds: the
@@ -952,10 +907,9 @@ func (s *Server) initSetupToken() {
 
 // loadPasswordVersion reads the password state: it moves a password hash
 // left in the old setting (passwordHashKey) onto the ARTEX row, reads
-// auth.password_version, and reads whether ARTEX is enabled and whether
-// auth.legacy_tokens_refused is set, which tokens from before session rows
-// need (legacyUser). A missing version key leaves the version at zero,
-// which accepts every valid token. A step that
+// auth.password_version, and maintains the legacy migration settings. Tokens
+// without session rows are always rejected. A missing version key leaves the
+// version at zero. A step that
 // still fails after three tries rejects every token, and setup and the status
 // check answer 503. Login calls this again while the state is unreadable, and
 // stays closed if that fails too.
@@ -1243,9 +1197,7 @@ func (s *Server) authChangePassword(w http.ResponseWriter, r *http.Request) {
 
 // POST /api/auth/logout — revokes the session of the request's token and
 // answers 204. requireAuth exempts /api/auth/*, so the token is checked here:
-// an invalid one gets 401. A token issued before session rows has no jti and
-// nothing to revoke; it gets 204 too and stays valid until it expires
-// (legacyTokenOK).
+// an invalid one, including a token without a session row, gets 401.
 func (s *Server) authLogout(w http.ResponseWriter, r *http.Request) {
 	// The console gives up on a slow logout and signs out anyway (signOut in
 	// api-fetch.ts), so the session must still be revoked after the client left.

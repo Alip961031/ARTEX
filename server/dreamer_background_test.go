@@ -1290,11 +1290,11 @@ func TestDreamerSnapshotFiltersInvalidProvenance(t *testing.T) {
 
 func TestDreamerSettingsRoute(t *testing.T) {
 	s, task, _ := dreamerFixture(t)
-	token, err := signJWT(s.jwtKey)
+	token, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}
-	handler := s.Handler()
+	handler := testApplicationHandler(s)
 	check := func(method, body string, status int, want string) {
 		t.Helper()
 		r := httptest.NewRequest(method, "/api/tasks/"+task.ID+"/dreamer/settings", strings.NewReader(body))

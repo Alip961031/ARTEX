@@ -29,8 +29,8 @@ func TestInterceptPendingCount(t *testing.T) {
 	clean()
 	t.Cleanup(clean)
 	s := &Server{m: &Manager{pg: d, interceptor: intercept.New(d)}, jwtKey: []byte("pending-count-signing-key")}
-	h := s.Handler()
-	token, err := signJWT(s.jwtKey)
+	h := testApplicationHandler(s)
+	token, err := testSessionJWT(s)
 	if err != nil {
 		t.Fatal(err)
 	}

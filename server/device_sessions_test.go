@@ -15,7 +15,7 @@ import (
 func TestDeviceSessions(t *testing.T) {
 	f := pgPrincipalFixture(t)
 	s := f.s
-	h := s.Handler()
+	h := testApplicationHandler(s)
 	call := func(method, path, token string, status int) *httptest.ResponseRecorder {
 		t.Helper()
 		w := httptest.NewRecorder()
@@ -179,14 +179,14 @@ func TestDeviceSessionsLegacy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if getMe(f.s, "Bearer "+legacy).Code != 200 {
-		t.Fatal("fixture requires a valid legacy login")
+	if getMe(f.s, "Bearer "+legacy).Code != 401 {
+		t.Fatal("legacy login must be rejected")
 	}
 	for method, path := range map[string]string{"GET": "/api/me/sessions", "DELETE": "/api/me/sessions/" + strings.Repeat("a", 64)} {
 		w := httptest.NewRecorder()
-		f.s.Handler().ServeHTTP(w, requestWithToken(method, path, legacy))
-		if w.Code != 403 {
-			t.Fatalf("legacy %s status %d, want 403", method, w.Code)
+		testApplicationHandler(f.s).ServeHTTP(w, requestWithToken(method, path, legacy))
+		if w.Code != 401 {
+			t.Fatalf("legacy %s status %d, want 401", method, w.Code)
 		}
 	}
 }
@@ -211,7 +211,7 @@ func TestDeviceSessionsPagination(t *testing.T) {
 		} `json:"items"`
 		Next string `json:"next"`
 	}
-	h := s.Handler()
+	h := testApplicationHandler(s)
 	read := func(query string) page {
 		t.Helper()
 		w := httptest.NewRecorder()
@@ -272,7 +272,7 @@ func TestDeviceSessionsPagination(t *testing.T) {
 func TestDeviceSessionsRemoteLogout(t *testing.T) {
 	f := pgPrincipalFixture(t)
 	s := f.s
-	h := s.Handler()
+	h := testApplicationHandler(s)
 	for method, path := range map[string]string{"GET": "/api/me/sessions", "DELETE": "/api/me/sessions/" + strings.Repeat("a", 64)} {
 		t.Run(method, func(t *testing.T) {
 			token, err := s.issueSession(httptest.NewRequest("POST", "/api/auth/login", nil), f.alice, s.pwdVersion.Load())
